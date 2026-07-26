@@ -1,0 +1,42 @@
+# Byte-compiled / optimized files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Node dependencies & builds
+node_modules/
+dist/
+.vite/
+*.log
+
+# IDE & Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# Environment & Local Secrets
+.env
+.env.local
+.env.development.local
+.env.test.local
+
+# Large local weights & binary dumps (optional override)
+*.rar
+models/tunisia_clip_finetuned.pth
+backend/models/tunisia_vit.onnx.data
+backend/models/kokoro/kokoro-v1.0.onnx
+
+# Saved Tiles & GIS Data
+infrastructure/tileserver/data/satellite/
+infrastructure/tileserver/data/labels/
+infrastructure/tileserver/data/terrain_src/
+infrastructure/tileserver/data/*.zip
+infrastructure/tileserver/data/*.json

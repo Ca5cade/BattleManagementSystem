@@ -1,0 +1,9 @@
+[DbConnection]
+  DbConnection = "postgresql://bms_user:offline_password@localhost:5432/grand_atlas"
+  DbPoolMaxConn = 100
+
+[Server]
+  HttpHost = "0.0.0.0"
+  HttpPort = 7800
+  # Coordinate limits for Tunisia can be placed here
+  # to restrict the service area.

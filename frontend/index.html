@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Command BMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <!-- Spline 3D Viewer Script -->
+  <script type="module" src="https://unpkg.com/@splinetool/viewer@1.9.0/build/spline-viewer.js"></script>
+</head>
+
+<body>
+  <!-- Landing / Home Page Overlay with 1.25x Zoomed Spline -->
+  <div id="home-page" class="home-page-container">
+    <div class="home-spline-wrapper">
+      <spline-viewer url="https://prod.spline.design/IhLFjuZFalJqRuBy/scene.splinecode"
+        class="home-spline"></spline-viewer>
+    </div>
+    <div class="home-overlay-glow"></div>
+
+    <!-- HUD Decorative Corners -->
+    <div class="hud-corner top-left"></div>
+    <div class="hud-corner top-right"></div>
+    <div class="hud-corner bottom-left"></div>
+    <div class="hud-corner bottom-right"></div>
+
+    <!-- Top Header Title -->
+    <div class="home-content-simple">
+      <div class="home-header">
+        <span class="home-title-brand">COMMAND BMS</span>
+        <span class="home-subtitle" data-i18n="systemVersion">BATTLESPACE MANAGEMENT SYSTEM</span>
+      </div>
+    </div>
+    <!-- Bottom Centered Launch Button -->
+    <div class="home-bottom-action">
+      <button id="launch-console-btn" class="btn-launch-console" data-i18n="launchBtn">
+        INITIALIZE SYSTEM CONSOLE
+      </button>
+    </div>
+  </div>
+
+  <div id="app">
+    <!-- 1. Background Map -->
+    <div id="cesiumContainer"></div>
+    <canvas id="three-canvas"
+      style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10;"></canvas>
+
+    <!-- 2. Command Center Overlays -->
+
+    <!-- Top Status Bar -->
+    <header class="status-bar ui-overlay">
+      <div class="status-indicator" id="network-status-container">
+        <div class="dot-pulse" id="network-dot"></div>
+        <span class="hud-text" id="network-status" data-i18n="networkStatus">COMMAND BMS // OPS-RUNNING</span>
+      </div>
+      <div class="status-indicator"
+        style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border-left: 1px solid var(--border-glass); border-right: 1px solid var(--border-glass);">
+        <div style="display: flex; gap: 8px;">
+          <span class="text-dim" style="font-size: 0.65rem;">MGRS:</span>
+          <span class="hud-text" id="mgrs-display" style="color: var(--primary); font-size: 0.75rem;">32S MA 00000
+            00000</span>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <span class="text-dim" style="font-size: 0.6rem;">WGS84:</span>
+          <span class="hud-text" id="coord-display" style="font-size: 0.65rem;">0.00000, 0.00000</span>
+        </div>
+      </div>
+      <div class="status-indicator" style="gap: 10px;">
+        <span class="text-dim" data-i18n="zuluLabel">ZULU_TIME:</span>
+        <span class="hud-text" id="zulu-clock">00:00:00Z</span>
+        <!-- Language Toggle Button -->
+        <button id="lang-toggle-btn" class="lang-toggle-btn" title="Switch Language / Changer de langue">
+          <img id="lang-flag" src="https://flagcdn.com/gb.svg" alt="EN" width="22" height="16"
+            style="display:block; border-radius:2px;" />
+        </button>
+      </div>
+    </header>
+
+    <!-- Left Sidebar (Tools) -->
+    <aside class="side-toolbar ui-overlay">
+      <div class="tool-icon" id="area-tool" data-i18n-title="areaIntel" title="Area Intelligence (Drag)">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" class="text-dim">
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="3" y1="9" x2="21" y2="9"></line>
+          <line x1="9" y1="21" x2="9" y2="3"></line>
+        </svg>
+      </div>
+      <div class="tool-icon" id="marker-tool" data-i18n-title="tacticalMarkers" title="Tactical Markers">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" class="primary">
+          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+          <circle cx="12" cy="10" r="3"></circle>
+        </svg>
+      </div>
+      <div class="tool-icon" id="los-tool" data-i18n-title="lineOfSight" title="Line of Sight">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" class="text-dim">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+      </div>
+      <div class="tool-icon" id="ruler-tool" data-i18n-title="terrainAnalysis" title="Terrain Analysis">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" class="text-dim">
+          <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21 3 6"></polygon>
+          <line x1="9" y1="3" x2="9" y2="18"></line>
+          <line x1="15" y1="6" x2="15" y2="21"></line>
+        </svg>
+      </div>
+      <div class="tool-icon" id="draw-polygon-btn" data-i18n-title="tacticalWhiteboard" title="Tactical Whiteboard">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          class="text-dim">
+          <path d="M12 2L2 22h20L12 2z"></path>
+        </svg>
+      </div>
+      <div class="tool-icon" id="geofence-tool" data-i18n-title="deployGeofence" title="Deploy Geo-Fence">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          class="secondary">
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+          <path d="M16 5l3 3 5-5"></path>
+        </svg>
+      </div>
+      <div class="tool-icon" id="agent-toggle-btn" data-i18n-title="spectreAI" title="SPECTRE AI Co-Pilot (Ctrl+K)">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          class="primary">
+          <rect x="3" y="11" width="18" height="10" rx="2" />
+          <circle cx="8.5" cy="16" r="1.5" />
+          <circle cx="15.5" cy="16" r="1.5" />
+          <path d="M12 11V7" />
+          <circle cx="12" cy="5" r="2" />
+        </svg>
+      </div>
+    </aside>
+
+    <!-- Profile Sidebar Removed -->
+
+    <!-- Right Dashboard (Ops Console) -->
+    <main class="ops-console ui-overlay">
+      <section style="flex: 1; padding-top: 10px; display: flex; flex-direction: column; gap: 14px;">
+        <div>
+          <h2 style="font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 2px; margin: 0 0 10px 0;"
+            data-i18n="tacticalLayers">TACTICAL LAYERS</h2>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+            <button class="btn-tactical" id="landmarks-toggle" style="grid-column: span 2;">[ON] <span
+                data-i18n="landmarks">LANDMARKS</span></button>
+            <button class="btn-tactical" id="nvg-toggle">[OFF] <span data-i18n="nightVision">NIGHT
+                VISION</span></button>
+            <button class="btn-tactical" id="grid-toggle">[OFF] <span data-i18n="preciseGrid">PRECISE
+                GRID</span></button>
+            <button class="btn-tactical" id="los-mode" style="grid-column: span 1;">[READY] <span
+                data-i18n="losAnalysis">LOS ANALYSIS</span></button>
+            <button class="btn-tactical" id="ruler-mode" style="grid-column: span 1;">[READY] <span
+                data-i18n="rulerTool">RULER TOOL</span></button>
+            <button class="btn-tactical" id="heatmap-toggle" style="grid-column: span 2;">[OFF] <span
+                data-i18n="tacticalHeatmap">TACTICAL HEATMAP</span></button>
+            <button class="btn-tactical" id="route-mode" style="grid-column: span 2;">[READY] <span
+                data-i18n="movementPlanner">MOVEMENT PLANNER</span></button>
+            <button class="btn-tactical" id="three-d-toggle"
+              style="grid-column: span 2; color: var(--primary); border-color: var(--primary);">[OFF] <span
+                data-i18n="buildings3d">3D BUILDINGS</span></button>
+          </div>
+        </div>
+
+        <div id="route-info-panel" style="display: none;">
+          <h2 style="font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 1.5px; margin: 0 0 6px 0;"
+            data-i18n="routeIntel">ROUTE INTEL</h2>
+          <div class="glass-card" style="padding: 10px;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+              <span class="text-dim" style="font-size: 0.7rem;" data-i18n="distance">DISTANCE</span>
+              <span class="hud-text" id="route-distance" style="font-size: 0.8rem;">—</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+              <span class="text-dim" style="font-size: 0.7rem;" data-i18n="estTravelTime">EST. TRAVEL TIME</span>
+              <span class="hud-text" id="route-duration" style="font-size: 0.8rem;">—</span>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+              <span class="text-dim" style="font-size: 0.7rem;" data-i18n="waypoints">WAYPOINTS</span>
+              <span class="hud-text" id="route-waypoints" style="font-size: 0.8rem;">—</span>
+            </div>
+          </div>
+          <button class="btn-tactical" id="route-clear" style="font-size: 0.6rem; margin-top: 8px; width: 100%;"
+            data-i18n="clearRoute">CLEAR ROUTE</button>
+        </div>
+
+        <!-- Meteorological & Sector Intelligence Panel -->
+        <div>
+          <h2
+            style="font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 2px; margin: 0 0 8px 0; display: flex; justify-content: space-between;">
+            <span data-i18n="sectorIntel">SECTOR_INTEL</span>
+            <span style="color: var(--primary); font-size: 0.6rem;">[SECURE]</span>
+          </h2>
+          <div class="glass-card"
+            style="padding: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-family: var(--font-mono); font-size: 0.65rem; background: rgba(0, 0, 0, 0.3);">
+            <div style="display: flex; flex-direction: column; gap: 2px;">
+              <span class="text-dim" style="font-size: 0.55rem; letter-spacing: 0.5px;" data-i18n="windSpeed">WIND
+                SPEED</span>
+              <span style="color: var(--text-bright); font-weight: bold;">14 kts / 280° (W)</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 2px;">
+              <span class="text-dim" style="font-size: 0.55rem; letter-spacing: 0.5px;"
+                data-i18n="visibility">VISIBILITY</span>
+              <span style="color: var(--primary); font-weight: bold;">12 km (CLEAR)</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 2px;">
+              <span class="text-dim" style="font-size: 0.55rem; letter-spacing: 0.5px;"
+                data-i18n="temperature">TEMPERATURE</span>
+              <span style="color: var(--text-bright); font-weight: bold;">19°C</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 2px;">
+              <span class="text-dim" style="font-size: 0.55rem; letter-spacing: 0.5px;" data-i18n="airPressure">AIR
+                PRESSURE</span>
+              <span style="color: var(--text-bright); font-weight: bold;">1013.2 hPa</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- System Diagnostics & Telemetry -->
+        <div>
+          <h2
+            style="font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 2px; display: flex; justify-content: space-between; align-items: center; margin: 0 0 8px 0;">
+            <span data-i18n="systemDiagnostics">SYSTEM_DIAGNOSTICS</span>
+            <span id="diagnostic-heartbeat"
+              style="color: var(--primary); font-size: 0.6rem; animation: pulse-glow 1s infinite alternate;">●
+              ONLINE</span>
+          </h2>
+          <div class="glass-card diagnostic-grid"
+            style="padding: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-family: var(--font-mono); font-size: 0.65rem; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--border-hud);">
+            <div class="diagnostic-item" style="display: flex; flex-direction: column; gap: 2px;">
+              <span class="text-dim" style="font-size: 0.55rem; letter-spacing: 0.5px;" data-i18n="sysLoad">SYS
+                LOAD</span>
+              <span id="diag-load" style="color: var(--secondary); font-weight: bold; font-size: 0.75rem;">14%</span>
+            </div>
+            <div class="diagnostic-item" style="display: flex; flex-direction: column; gap: 2px;">
+              <span class="text-dim" style="font-size: 0.55rem; letter-spacing: 0.5px;" data-i18n="netRtt">NET
+                RTT</span>
+              <span id="diag-rtt" style="color: var(--primary); font-weight: bold; font-size: 0.75rem;">42ms</span>
+            </div>
+            <div class="diagnostic-item" style="display: flex; flex-direction: column; gap: 2px;">
+              <span class="text-dim" style="font-size: 0.55rem; letter-spacing: 0.5px;" data-i18n="satsLock">SATS
+                LOCK</span>
+              <span id="diag-sats" style="color: var(--primary); font-weight: bold; font-size: 0.75rem;">6 / 6
+                (SECURE)</span>
+            </div>
+            <div class="diagnostic-item" style="display: flex; flex-direction: column; gap: 2px;">
+              <span class="text-dim" style="font-size: 0.55rem; letter-spacing: 0.5px;" data-i18n="packetLoss">PACKET
+                LOSS</span>
+              <span style="color: var(--primary); font-weight: bold; font-size: 0.75rem;">0.00%</span>
+            </div>
+            <div class="diagnostic-item"
+              style="display: flex; align-items: center; justify-content: space-between; grid-column: span 2; border-top: 1px solid rgba(0, 255, 204, 0.08); padding-top: 6px; margin-top: 2px;">
+              <span class="text-dim" style="font-size: 0.55rem; letter-spacing: 0.5px;"
+                data-i18n="battlespaceHum">BATTLESPACE HUM</span>
+              <button id="hum-toggle-btn" class="hum-btn"
+                style="background: rgba(0, 255, 204, 0.05); border: 1px solid var(--border-hud); color: var(--primary); padding: 3px 8px; font-size: 0.6rem; cursor: pointer; border-radius: 2px; font-family: var(--font-mono); transition: all 0.15s; font-weight: bold;"
+                data-i18n="enable">ENABLE</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Data Strip Removed -->
+    <div id="compass" class="compass-ring ui-overlay">
+      <div class="compass-arrow">N</div>
+    </div>
+  </div>
+
+  <!-- Intel Panel -->
+  <div id="intel-panel" class="intel-panel ui-overlay" style="display: none;">
+    <div class="intel-header">
+      <div class="intel-header-left">
+        <div class="intel-header-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="3" y1="9" x2="21" y2="9"></line>
+            <line x1="9" y1="21" x2="9" y2="3"></line>
+          </svg>
+        </div>
+        <span class="intel-title">SITE_INTELLIGENCE</span>
+        <span class="intel-badge" id="intel-total">0</span>
+      </div>
+      <button id="intel-close-btn" class="close-btn">&times;</button>
+    </div>
+
+    <div class="intel-location-bar">
+      <span class="intel-location-icon">&#x1F4CD;</span>
+      <span id="intel-location-name" class="intel-location-text">Scanning location...</span>
+    </div>
+
+    <div class="intel-body">
+      <!-- Geospatial Data -->
+      <div class="intel-section">
+        <h3>GEOSPATIAL DATA</h3>
+        <div class="intel-grid intel-grid-3">
+          <div class="intel-stat">
+            <label>LAT</label>
+            <span id="intel-lat">0.0000</span>
+          </div>
+          <div class="intel-stat">
+            <label>LON</label>
+            <span id="intel-lon">0.0000</span>
+          </div>
+          <div class="intel-stat">
+            <label>DIMS</label>
+            <span id="intel-dims">&mdash;</span>
+          </div>
+        </div>
+        <div class="intel-grid intel-grid-3" style="margin-top: 6px;">
+          <div class="intel-stat">
+            <label>AREA</label>
+            <span id="intel-area">&mdash;</span>
+          </div>
+          <div class="intel-stat">
+            <label>ELEV</label>
+            <span id="intel-elev">&mdash;</span>
+          </div>
+          <div class="intel-stat">
+            <label>DENSITY</label>
+            <span id="intel-density">&mdash;</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Terrain Assessment -->
+      <div class="intel-section">
+        <h3>TERRAIN ASSESSMENT</h3>
+        <div class="intel-terrain-row">
+          <div class="intel-terrain-item">
+            <span class="terrain-icon">&#x1F3D7;&#xFE0F;</span>
+            <div class="terrain-info">
+              <label>STRUCTURES</label>
+              <span id="intel-structures">&mdash;</span>
+            </div>
+          </div>
+          <div class="intel-terrain-item">
+            <span class="terrain-icon">&#x1F6E3;&#xFE0F;</span>
+            <div class="terrain-info">
+              <label>ROADS</label>
+              <span id="intel-roads">&mdash;</span>
+            </div>
+          </div>
+          <div class="intel-terrain-item">
+            <span class="terrain-icon">&#x1F30A;</span>
+            <div class="terrain-info">
+              <label>WATER</label>
+              <span id="intel-water">&mdash;</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Landmarks -->
+      <div class="intel-section">
+        <h3>AREA LANDMARKS</h3>
+        <div id="intel-landmarks" class="intel-landmarks-list">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SPECTRE Agent Panel -->
+  <div id="agent-panel" class="agent-panel ui-overlay">
+    <div class="agent-panel-inner">
+      <div class="agent-header">
+        <div class="agent-header-left">
+          <div id="agent-status-dot" class="agent-dot agent-dot-offline"></div>
+          <span class="agent-title">SPECTRE</span>
+          <span id="agent-status-label" class="agent-status-text">OFFLINE</span>
+        </div>
+        <div class="agent-header-right">
+          <span class="agent-shortcut-hint">Ctrl+K</span>
+          <button id="agent-close-btn" class="close-btn">×</button>
+        </div>
+      </div>
+      <div id="voice-mode-container" class="voice-mode-container">
+        <div class="spectre-ball-container">
+          <div class="spectre-outer-glow"></div>
+          <div id="spectre-ball" class="spectre-ball">
+            <div class="particle p1"></div>
+            <div class="particle p2"></div>
+            <div class="particle p3"></div>
+            <div class="particle p4"></div>
+            <div class="particle p5"></div>
+            <div class="particle p6"></div>
+            <div class="particle p7"></div>
+            <div class="particle p8"></div>
+            <div class="particle p9"></div>
+            <div class="particle p10"></div>
+            <div class="particle p11"></div>
+            <div class="particle p12"></div>
+          </div>
+          <div class="spectre-core"></div>
+        </div>
+
+        <div class="voice-status-text" id="voice-status-text" data-i18n="holdToSpeak">HOLD 'T' TO SPEAK</div>
+
+        <!-- Bottom Controls Group (Old Layout) -->
+        <div class="voice-footer">
+          <!-- Optimized Audio Wave -->
+          <div class="voice-wave-wrapper">
+            <div class="voice-wave" id="voice-wave">
+              <!-- Bars will be generated dynamically by JS for performance -->
+            </div>
+          </div>
+
+          <!-- PTT Button Section -->
+          <div class="ptt-section" id="mic-container" style="--mic-volume: 0;">
+            <!-- The actual button -->
+            <div class="ptt-button" id="ptt-button">
+              <div class="ptt-key-label">T</div>
+              <svg class="ptt-mic-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                <line x1="12" y1="19" x2="12" y2="23"></line>
+                <line x1="8" y1="23" x2="16" y2="23"></line>
+              </svg>
+            </div>
+            <div class="ptt-hint" data-i18n="holdToTalk">HOLD TO TALK</div>
+          </div>
+          <button id="voice-stop-btn" style="display: none; position: absolute; bottom: 100px; left: 50%; transform: translateX(-50%); background: rgba(255,50,50,0.2); border: 1px solid #ff3333; color: #ff3333; padding: 5px 15px; border-radius: 4px; font-family: var(--font-mono); font-size: 0.7rem; cursor: pointer; z-index: 10;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-right: 4px; margin-top: -2px;">
+              <rect x="6" y="6" width="12" height="12"></rect>
+            </svg>
+            ABORT
+          </button>
+          <button id="manual-type-btn" style="position: absolute; bottom: 20px; right: 20px; background: rgba(0,255,204,0.1); border: 1px solid rgba(0,255,204,0.3); color: #00ffcc; padding: 6px 12px; border-radius: 4px; font-family: var(--font-mono); font-size: 0.7rem; cursor: pointer; display: flex; align-items: center; gap: 6px; z-index: 10; transition: all 0.2s;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="4" width="20" height="16" rx="2" ry="2"></rect>
+              <line x1="6" y1="8" x2="6" y2="8"></line>
+              <line x1="10" y1="8" x2="10" y2="8"></line>
+              <line x1="14" y1="8" x2="14" y2="8"></line>
+              <line x1="18" y1="8" x2="18" y2="8"></line>
+              <line x1="6" y1="12" x2="6" y2="12"></line>
+              <line x1="10" y1="12" x2="10" y2="12"></line>
+              <line x1="14" y1="12" x2="14" y2="12"></line>
+              <line x1="18" y1="12" x2="18" y2="12"></line>
+              <line x1="8" y1="16" x2="16" y2="16"></line>
+            </svg>
+            TYPE
+          </button>
+        </div>
+      </div>
+
+      <div id="typing-mode-container" class="typing-mode-container" style="display: none;">
+        <div id="agent-messages" class="agent-messages"></div>
+        <!-- Image drag-drop overlay -->
+        <div class="agent-drop-overlay">
+          <div class="agent-drop-content">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            <span data-i18n="dropPhotoLabel">DROP PHOTO TO GEOLOCATE</span>
+          </div>
+        </div>
+        <div class="agent-input-bar">
+          <button id="manual-voice-btn" style="background: none; border: none; color: rgba(0,255,204,0.6); cursor: pointer; padding: 8px; display: flex; align-items: center; transition: color 0.2s;" title="Switch to Voice Mode">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+              <line x1="12" y1="19" x2="12" y2="23"></line>
+              <line x1="8" y1="23" x2="16" y2="23"></line>
+            </svg>
+          </button>
+          <!-- Hidden file input -->
+          <input type="file" id="agent-photo-input" accept="image/*" style="display:none;" />
+          <!-- Camera upload button -->
+          <button id="agent-photo-btn" class="agent-photo-btn"
+            title="Upload photo for geolocation (or drag & drop / Ctrl+V)">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+          </button>
+          <input type="text" id="agent-input" data-i18n-placeholder="commandPlaceholder"
+            placeholder="Command the battlespace..." autocomplete="off" spellcheck="false" />
+          <button id="agent-send-btn" class="agent-send-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="22" y1="2" x2="11" y2="13" />
+              <polygon points="22 2 15 22 11 13 2 9 22 2" />
+            </svg>
+          </button>
+          <button id="agent-stop-btn" class="agent-send-btn" style="display: none; background: rgba(255,50,50,0.1); border-color: rgba(255,50,50,0.5); color: #ff5555;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="6" y="6" width="12" height="12"></rect>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="loading-overlay"
+    style="display: none; position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.5); z-index: 100000; align-items: center; justify-content: center; color: white;">
+    <div style="text-align: center;">
+      <div class="syncing-icon">⚡</div>
+      <div style="margin-top: 10px; font-family: var(--font-mono); letter-spacing: 2px;">PROCESSING INTEL...</div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+
+</html>

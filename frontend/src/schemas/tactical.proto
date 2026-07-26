@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package tactical;
+
+message CoordinateHistory {
+    double lat = 1;
+    double lon = 2;
+}
+
+message TacticalMarker {
+    string id = 1;
+    double lat = 2;
+    double lon = 3;
+    double alt = 4;
+    string sidc = 5;
+    uint64 timestamp = 6;
+    repeated CoordinateHistory history = 7;
+}
+
+message MeshDelta {
+    repeated TacticalMarker markers = 1;
+}
